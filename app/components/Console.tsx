@@ -26,7 +26,11 @@ const FIXTURE_FOR: Record<BeatId | "reset", string> = {
 export default function Console({ initial, fixture }: { initial?: ConsoleState; fixture?: string }) {
   const router = useRouter();
   const [state, setState] = useState<ConsoleState | null>(initial ?? null);
-  const [error, setError] = useState<string | null>(null);
+  // Two errors, because they end differently. The poll's clears when the next poll works.
+  // An action's stays until the next action, or a poll 500 ms later would wipe it unread.
+  const [pollError, setPollError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const error = actionError ?? pollError;
 
   useEffect(() => {
     if (fixture) return;
@@ -38,7 +42,7 @@ export default function Console({ initial, fixture }: { initial?: ConsoleState; 
         if (res.status === 202) {
           if (alive) {
             setState((s) => s && { ...s, running: "reset" });
-            setError(null);
+            setPollError(null);
           }
           return;
         }
@@ -46,10 +50,10 @@ export default function Console({ initial, fixture }: { initial?: ConsoleState; 
         const next = (await res.json()) as ConsoleState;
         if (alive) {
           setState(next);
-          setError(null);
+          setPollError(null);
         }
       } catch (e) {
-        if (alive) setError(e instanceof Error ? e.message : String(e));
+        if (alive) setPollError(e instanceof Error ? e.message : String(e));
       }
     };
     poll();
@@ -61,15 +65,19 @@ export default function Console({ initial, fixture }: { initial?: ConsoleState; 
   }, [fixture]);
 
   const post = useCallback(async (url: string, body?: unknown) => {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    if (!res.ok) {
-      const body = (await res.json().catch(() => null)) as { error?: string } | null;
-      setError(`POST ${url} → ${res.status}${body?.error ? ` · ${body.error}` : ""}`);
-    } else setError(null);
+    setActionError(null);
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      if (res.ok) return;
+      const reply = (await res.json().catch(() => null)) as { error?: string } | null;
+      setActionError(`POST ${url} → ${res.status}${reply?.error ? ` · ${reply.error}` : ""}`);
+    } catch {
+      setActionError(`POST ${url} → no response`);
+    }
   }, []);
 
   const onBeat = (beat: BeatId, fault?: FaultPick) => {
@@ -107,7 +115,7 @@ export default function Console({ initial, fixture }: { initial?: ConsoleState; 
               <TracePanel key={story.mode} story={story} memory={state.memory} />
               <FixesPanel story={story} harness={state.harness} versions={state.versions} />
             </div>
-            {error && <p className="shrink-0 font-mono text-xs text-fail">{error}</p>}
+            {error && <p role="alert" className="shrink-0 font-mono text-xs text-fail">{error}</p>}
           </div>
         </div>
       ) : (

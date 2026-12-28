@@ -1,5 +1,4 @@
 // The contract between the page and the engine: what GET /api/state returns.
-// First draft written by Opus from the page's needs; Codex owns this file from here.
 // Change it freely — the page and fixtures/state/*.json follow.
 //
 // The page calls, and nothing else:

@@ -58,6 +58,9 @@ Codex builds every row but UI. The UI is Opus's (`AGENTS.md` → Who does what) 
 from T+0:20 against fixture state, so 4:00–5:00 is wiring to the live endpoint and polish, not
 building the page.
 
+**What happened instead:** from 14:10 Claude Code owned the whole build, engine included. Codex's
+earlier work was set aside and isn't in this repo.
+
 ## Cut list — in this order, when behind
 
 1. The seed incident history — recall still shows the live incident and its attempts.
